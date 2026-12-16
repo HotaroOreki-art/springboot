@@ -2,6 +2,8 @@ package com.devconnect.DevConnect.dto.developer;
 
 import jakarta.validation.constraints.*;
 
+import java.util.List;
+
 public class CreateDeveloperRequest {
 
     @NotBlank(message = "Name is required and must not be blank")
@@ -12,6 +14,13 @@ public class CreateDeveloperRequest {
     @Email(message = "Email must be a valid email address")
     @Size(max=100, message = "Email must not exceed 100 characters")
     private String email;
+
+    @NotBlank(message = "Phone Number is required and must not be blank")
+    @Pattern(
+            regexp = "^\\+[1-9]\\d{0,2}-\\d{5,16}$",
+            message = "Phone number must follow +<Country Code>-<PhoneNumber> format (e.g., +91-9876543210)"
+    )
+    private String phoneNumber;
 
     @NotBlank(message = "Bio is required and must not be blank")
     @Size(max = 2000, message = "Bio must not exceed 2000 characters")
@@ -28,7 +37,8 @@ public class CreateDeveloperRequest {
     @Size(max = 255, message = "LinkedIn URL must not exceed 255 characters")
     private String linkedInUrl;
 
-    // Constructors
+    // Optional. Ids of rows already stored in skills.
+    private List<Long> skillIds;
 
     public CreateDeveloperRequest() {}
 
@@ -48,9 +58,6 @@ public class CreateDeveloperRequest {
         this.linkedInUrl = linkedinUrl;
     }
 
-    // Getter and Setter Methods
-
-
     public String getName() {
         return name;
     }
@@ -58,7 +65,6 @@ public class CreateDeveloperRequest {
     public void setName(String name) {
         this.name = name;
     }
-
 
     public String getEmail() {
         return email;
@@ -98,5 +104,21 @@ public class CreateDeveloperRequest {
 
     public void setLinkedInUrl(String linkedInUrl) {
         this.linkedInUrl = linkedInUrl;
+    }
+
+    public String getPhoneNumber() {
+        return phoneNumber;
+    }
+
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+
+    public List<Long> getSkillIds() {
+        return skillIds;
+    }
+
+    public void setSkillIds(List<Long> skillIds) {
+        this.skillIds = skillIds;
     }
 }

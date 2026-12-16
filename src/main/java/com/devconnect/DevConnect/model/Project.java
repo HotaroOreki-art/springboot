@@ -34,7 +34,8 @@ public class Project {
     @OneToMany(
             mappedBy = "project",
             fetch = FetchType.LAZY,
-            cascade = CascadeType.ALL
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
     )
     private List<ProjectMember> members = new ArrayList<>();
 
@@ -53,9 +54,11 @@ public class Project {
     @Column(name = "github_url")
     private String gitHubUrl;
 
+    // Kept off the project_members table, which is already used by ProjectMember.
     @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(name = "project_members")
-    private List<Long> memberIds;
+    @CollectionTable(name = "project_member_ids",
+            joinColumns = @JoinColumn(name = "project_id"))
+    private List<Long> memberIds = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {

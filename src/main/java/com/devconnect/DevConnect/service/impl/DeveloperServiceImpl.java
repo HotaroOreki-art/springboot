@@ -1,80 +1,187 @@
 package com.devconnect.DevConnect.service.impl;
 
 import com.devconnect.DevConnect.dto.developer.CreateDeveloperRequest;
+import com.devconnect.DevConnect.dto.developer.DeveloperResponse;
+import com.devconnect.DevConnect.dto.developer.PatchDeveloperRequest;
+import com.devconnect.DevConnect.dto.developer.UpdateDeveloperRequest;
 import com.devconnect.DevConnect.model.Developer;
+import com.devconnect.DevConnect.model.Skill;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
+import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
-import javax.swing.text.html.Option;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
+@Transactional
 public class DeveloperServiceImpl implements DeveloperService {
 
     private final DeveloperRepository developerRepository;
+    private final SkillRepository skillRepository;
 
-    public DeveloperServiceImpl(DeveloperRepository developerRepository) {
+    public DeveloperServiceImpl(DeveloperRepository developerRepository,
+                                SkillRepository skillRepository) {
         this.developerRepository = developerRepository;
+        this.skillRepository = skillRepository;
     }
 
     @Override
-    public List<Developer> getAllDevelopers() {
-        return developerRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<DeveloperResponse> getAllDevelopers() {
+        List<DeveloperResponse> responses = new ArrayList<>();
+        for (Developer developer : developerRepository.findAll()) {
+            responses.add(DeveloperResponse.from(developer));
+        }
+        return responses;
     }
 
     @Override
-    public Optional<Developer> getDeveloperById(Long id) {
-        return developerRepository.findById(id);
+    @Transactional(readOnly = true)
+    public DeveloperResponse getDeveloperById(Long id) {
+        Developer developer = developerRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Developer not found"));
+        return DeveloperResponse.from(developer);
     }
 
     @Override
-    public List<Developer> getDeveloperBySkill(String skill) {
-        return developerRepository.getDeveloperBySkill(skill);
+    @Transactional(readOnly = true)
+    public List<DeveloperResponse> getDeveloperBySkill(String skill) {
+        List<DeveloperResponse> responses = new ArrayList<>();
+        for (Developer developer : developerRepository.getDeveloperBySkill(skill)) {
+            responses.add(DeveloperResponse.from(developer));
+        }
+        return responses;
     }
 
     @Override
-    public Developer createDeveloper(CreateDeveloperRequest createDeveloperRequest) {
-
-        if(developerRepository.findByEmail(developer.getEmail()).isPresent() ||
-        developerRepository.findByPhoneNumber(developer.getPhoneNumber()).isPresent()) {
-            return null;
+    public DeveloperResponse createDeveloper(CreateDeveloperRequest request) {
+        if (developerRepository.findByEmailOrPhoneNumber(request.getEmail(), request.getPhoneNumber()).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email or phone number is already in use");
         }
 
-        return developerRepository.save(developer);
+        Developer developer = new Developer();
+        developer.setName(request.getName());
+        developer.setEmail(request.getEmail());
+        developer.setPhoneNumber(request.getPhoneNumber());
+        developer.setBio(request.getBio());
+        developer.setGithubInURL(request.getGithubUrl());
+        developer.setLinkedInURL(request.getLinkedInUrl());
+        if (request.getYearsOfExperience() != null) {
+            developer.setYearsOfExperience(request.getYearsOfExperience().doubleValue());
+        }
+        developer.setSkills(loadSkills(request.getSkillIds()));
+
+        return DeveloperResponse.from(developerRepository.save(developer));
     }
 
     @Override
-    public Developer replaceDeveloper(Long id, Developer developer) {
-        if(!developerStore.containsKey(id)) {
-            return null;
-        }
-        developerStore.remove(id);
-        developerStore.put(id, developer);
+    public DeveloperResponse replaceDeveloper(Long id, UpdateDeveloperRequest request) {
+        Developer developer = developerRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Developer not found"));
 
-        return developer;
+        requireText(request.getName(), "name");
+        requireText(request.getEmail(), "email");
+        requireText(request.getPhoneNumber(), "phoneNumber");
+        requireText(request.getBio(), "bio");
+        checkEmailAndPhone(developer, request.getEmail(), request.getPhoneNumber());
+
+        developer.setName(request.getName());
+        developer.setEmail(request.getEmail());
+        developer.setPhoneNumber(request.getPhoneNumber());
+        developer.setBio(request.getBio());
+        developer.setCity(request.getCity());
+        developer.setGithubInURL(request.getGithubUrl());
+        developer.setLinkedInURL(request.getLinkedInUrl());
+        developer.setYearsOfExperience(request.getYearsOfExperience() == null
+                ? null
+                : request.getYearsOfExperience().doubleValue());
+        replaceSkills(developer, request.getSkillIds());
+
+        return DeveloperResponse.from(developerRepository.save(developer));
     }
 
     @Override
-    public Developer updateDeveloper(Long id, Map<String, Object> updates) {
-        if(!developerStore.containsKey(id)) {
-            return new Developer();
+    public DeveloperResponse updateDeveloper(Long id, PatchDeveloperRequest request) {
+        Developer developer = developerRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Developer not found"));
+
+        if (request.hasName()) {
+            requireText(request.getName(), "name");
+            developer.setName(request.getName());
+        }
+        if (request.hasEmail()) {
+            requireText(request.getEmail(), "email");
+            checkEmailAndPhone(developer, request.getEmail(), developer.getPhoneNumber());
+            developer.setEmail(request.getEmail());
+        }
+        if (request.hasPhoneNumber()) {
+            requireText(request.getPhoneNumber(), "phoneNumber");
+            checkEmailAndPhone(developer, developer.getEmail(), request.getPhoneNumber());
+            developer.setPhoneNumber(request.getPhoneNumber());
+        }
+        if (request.hasBio()) {
+            requireText(request.getBio(), "bio");
+            developer.setBio(request.getBio());
+        }
+        if (request.hasCity()) {
+            developer.setCity(request.getCity());
+        }
+        if (request.hasGithubUrl()) {
+            developer.setGithubInURL(request.getGithubUrl());
+        }
+        if (request.hasLinkedInUrl()) {
+            developer.setLinkedInURL(request.getLinkedInUrl());
+        }
+        if (request.hasYearsOfExperience()) {
+            developer.setYearsOfExperience(request.getYearsOfExperience() == null
+                    ? null
+                    : request.getYearsOfExperience().doubleValue());
+        }
+        if (request.hasSkillIds()) {
+            replaceSkills(developer, request.getSkillIds());
         }
 
-
+        return DeveloperResponse.from(developerRepository.save(developer));
     }
 
-    public Developer updateDeveloperName(Long id, String name) {
-
+    private void checkEmailAndPhone(Developer current, String email, String phoneNumber) {
+        developerRepository.findByEmail(email).ifPresent(other -> {
+            if (!other.getId().equals(current.getId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already in use");
+            }
+        });
+        developerRepository.findByPhoneNumber(phoneNumber).ifPresent(other -> {
+            if (!other.getId().equals(current.getId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Phone number is already in use");
+            }
+        });
     }
 
-    public Developer updateDeveloperEmail(Long id, String email) {
-
+    private void requireText(String value, String field) {
+        if (value == null || value.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " is required");
+        }
     }
 
+    private void replaceSkills(Developer developer, List<Long> skillIds) {
+        developer.getSkills().clear();
+        developer.getSkills().addAll(loadSkills(skillIds));
+    }
+
+    private List<Skill> loadSkills(List<Long> skillIds) {
+        if (skillIds == null || skillIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<Skill> skills = skillRepository.findAllById(skillIds);
+        if (skills.size() != new HashSet<>(skillIds).size()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Skill not found");
+        }
+        return skills;
+    }
 }

@@ -1,0 +1,104 @@
+{
+  "info": {
+    "name": "DevConnect Lab 01",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base", "value": "http://localhost:8080" },
+    { "key": "developerId", "value": "1" },
+    { "key": "projectId", "value": "1" },
+    { "key": "skillId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Create developer",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base}}/api/v1/developers",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Amitanshu\",\n  \"email\": \"amitanshu@sst.scaler.com\",\n  \"phoneNumber\": \"+91-9000000001\",\n  \"bio\": \"Group C\",\n  \"yearsOfExperience\": 1,\n  \"githubUrl\": \"https://github.com/HotaroOreki-art\",\n  \"linkedInUrl\": null,\n  \"skillIds\": [{{skillId}}]\n}"
+        }
+      }
+    },
+    {
+      "name": "List developers",
+      "request": { "method": "GET", "url": "{{base}}/api/v1/developers" }
+    },
+    {
+      "name": "Get developer",
+      "request": { "method": "GET", "url": "{{base}}/api/v1/developers/{{developerId}}" }
+    },
+    {
+      "name": "Search developers by skill",
+      "request": { "method": "GET", "url": "{{base}}/api/v1/developers/search?skill=Java" }
+    },
+    {
+      "name": "Replace developer",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base}}/api/v1/developers/{{developerId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Amitanshu\",\n  \"email\": \"amitanshu@sst.scaler.com\",\n  \"phoneNumber\": \"+91-9000000001\",\n  \"bio\": \"Updated bio\",\n  \"city\": \"Bengaluru\",\n  \"yearsOfExperience\": 1,\n  \"githubUrl\": \"https://github.com/HotaroOreki-art\",\n  \"linkedInUrl\": null,\n  \"skillIds\": [{{skillId}}]\n}"
+        }
+      }
+    },
+    {
+      "name": "Patch developer city",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base}}/api/v1/developers/{{developerId}}",
+        "body": { "mode": "raw", "raw": "{\n  \"city\": \"Pune\"\n}" }
+      }
+    },
+    {
+      "name": "Create project",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base}}/api/v1/projects",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"projectTitle\": \"DevConnect\",\n  \"projectDescription\": \"Lab 01\",\n  \"gitHubUrl\": \"https://github.com/HotaroOreki-art/springboot\",\n  \"ownerId\": {{developerId}},\n  \"memberIds\": [],\n  \"skillIds\": [{{skillId}}],\n  \"skills\": [\"Java\"]\n}"
+        }
+      }
+    },
+    {
+      "name": "Get project",
+      "request": { "method": "GET", "url": "{{base}}/api/v1/projects/{{projectId}}" }
+    },
+    {
+      "name": "Projects by developer",
+      "request": { "method": "GET", "url": "{{base}}/api/v1/projects/developer/{{developerId}}" }
+    },
+    {
+      "name": "Search projects by skill",
+      "request": { "method": "GET", "url": "{{base}}/api/v1/projects/search?skill=Java" }
+    },
+    {
+      "name": "Replace project",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base}}/api/v1/projects/{{projectId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"projectTitle\": \"DevConnect API\",\n  \"projectDescription\": \"Lab 01\",\n  \"gitHubUrl\": \"https://github.com/HotaroOreki-art/springboot\",\n  \"ownerId\": {{developerId}},\n  \"memberIds\": [],\n  \"skillIds\": [{{skillId}}],\n  \"skills\": [\"Java\"]\n}"
+        }
+      }
+    },
+    {
+      "name": "Patch project github url",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{base}}/api/v1/projects/{{projectId}}",
+        "body": { "mode": "raw", "raw": "{\n  \"gitHubUrl\": \"https://github.com/HotaroOreki-art/springboot\"\n}" }
+      }
+    }
+  ]
+}
